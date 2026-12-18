@@ -2,21 +2,20 @@
 
 import asyncio
 import json
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from atlas.core.config import BundleConfig, ComponentId
+from atlas.core.config import ComponentId
 from atlas.core.contracts import (
     AgentRequest,
     AgentResponse,
     ExecutionContext,
     ToolResult,
 )
-from atlas.reasoning.completion import CompletionProvider
-from atlas.reasoning.execution import Tool, ToolExecutor
+from atlas.core.plugins import AgentResources
+from atlas.reasoning.execution import ToolExecutor
 
 
 class PromptPaths(BaseModel):
@@ -36,14 +35,6 @@ class WorkflowSettings(BaseModel):
     failure_mode: Literal["abort", "partial"] = "abort"
 
 
-@dataclass(frozen=True)
-class WorkflowResources:
-    llm: CompletionProvider | None
-    tools: dict[str, Tool]
-    bundles: dict[str, BundleConfig]
-    directory: Path
-
-
 class WorkflowState(TypedDict, total=False):
     context: ExecutionContext
     history: list[dict[str, str]]
@@ -55,7 +46,7 @@ class WorkflowState(TypedDict, total=False):
 
 class WorkflowAgent:
     def __init__(
-        self, settings: WorkflowSettings, resources: WorkflowResources
+        self, settings: WorkflowSettings, resources: AgentResources
     ) -> None:
         from langgraph.graph import END, START, StateGraph
 

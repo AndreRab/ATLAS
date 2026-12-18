@@ -1,3 +1,0 @@
-Choose the bundle that addresses the operator's bearing-monitoring question.
-Available bundles:
-{tool_bundles}

@@ -1,8 +1,11 @@
 schema_version: 1
-plugins: [lpbf, offline]
+plugins: [lpbf]
 llm:
-  type: fixture
-  settings: {bundle: diagnostics}
+  type: openai_compatible
+  settings:
+    model: ${ATLAS_LLM_MODEL}
+    endpoint: ${ATLAS_LLM_BASE_URL}
+    key_env: ${ATLAS_LLM_KEY_ENV}
 data_providers:
   replay:
     type: nist_csv
@@ -27,7 +30,9 @@ agents:
   process_monitor:
     type: workflow
     settings:
-      prompts: {routing: routing.txt, synthesis: synthesis.txt}
+      prompts:
+        routing: prompts/routing.txt
+        synthesis: prompts/synthesis.txt
       bundles: [diagnostics]
 active_agent: process_monitor
 database: ../../var/lpbf.sqlite3

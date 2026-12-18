@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from atlas.core.contracts import DataSchema
-from atlas.data.providers import FixtureProvider
+from atlas.data.fixtures import FixtureProvider
 
 
 class FixtureProviderTests(unittest.IsolatedAsyncioTestCase):

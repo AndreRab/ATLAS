@@ -1,32 +1,14 @@
 """Validated, bounded execution of configured tool bundles."""
 
 import asyncio
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from collections.abc import Callable
 from datetime import UTC, datetime
 from time import perf_counter
 
-from pydantic import BaseModel, ConfigDict, JsonValue, TypeAdapter, ValidationError
+from pydantic import JsonValue, TypeAdapter, ValidationError
 
-from atlas.core.contracts import BaseTool, ExecutionContext, ToolResult
-
-
-class ToolArguments(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    query: str = ""
-
-
-def query_arguments(query: str) -> Mapping[str, JsonValue]:
-    return {"query": query}
-
-
-@dataclass(frozen=True)
-class Tool:
-    execute_with: BaseTool
-    arguments: type[BaseModel] = ToolArguments
-    workflow_arguments: Callable[[str], Mapping[str, JsonValue]] = query_arguments
-    evidence_name: str | None = None
+from atlas.core.contracts import ExecutionContext, ToolResult
+from atlas.core.tools import Tool
 
 
 class SyncTool:

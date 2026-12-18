@@ -1,11 +1,11 @@
 import ky from 'ky';
 
-export interface AgentResponse {
+interface AgentResponse {
     response: string;
     conversation_id: number;
 }
 
-export interface AgentRequest {
+interface AgentRequest {
     prompt: string;
     conversation_id?: number;
 }

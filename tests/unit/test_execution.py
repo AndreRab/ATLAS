@@ -5,7 +5,8 @@ from threading import Event
 from pydantic import BaseModel
 
 from atlas.core.contracts import ExecutionContext, ToolResult
-from atlas.reasoning.execution import SyncTool, Tool, ToolExecutor
+from atlas.core.tools import Tool
+from atlas.reasoning.execution import SyncTool, ToolExecutor
 
 
 class NumberArguments(BaseModel):

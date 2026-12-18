@@ -6,7 +6,8 @@ from tempfile import TemporaryDirectory
 
 from pydantic import BaseModel
 
-from atlas.application.runtime import Atlas, ConversationBusy
+from atlas.application.conversations import ConversationBusy
+from atlas.bootstrap.runtime import Atlas
 from atlas.core.config import AnalyticsConfig, AtlasConfig
 from atlas.core.contracts import AgentResponse, ExecutionContext, Metric
 from atlas.infrastructure.analytics import SQLiteAnalytics
@@ -73,18 +74,18 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         with TemporaryDirectory() as directory:
             async with Atlas(config, Path(directory), {"test": Plugin()}) as runtime:
-                first = (await runtime.invoke("first", None))["conversation_id"]
-                second = (await runtime.invoke("second", None))["conversation_id"]
-                active = asyncio.create_task(runtime.invoke("hold", first))
+                conversations = runtime.conversations
+                first = (await conversations.invoke("first", None))["conversation_id"]
+                second = (await conversations.invoke("second", None))["conversation_id"]
+                active = asyncio.create_task(conversations.invoke("hold", first))
                 try:
                     await asyncio.wait_for(entered.wait(), 1)
                     with self.assertRaises(ConversationBusy):
-                        await runtime.invoke("conflicting", first)
+                        await conversations.invoke("conflicting", first)
                     with self.assertRaises(ConversationBusy):
-                        runtime.delete(first)
-                    self.assertEqual(
-                        (await runtime.invoke("independent", second))["response"], "2"
-                    )
+                        conversations.delete(first)
+                    result = await conversations.invoke("independent", second)
+                    self.assertEqual(result["response"], "2")
                 finally:
                     release.set()
                     await active

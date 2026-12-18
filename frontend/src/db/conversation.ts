@@ -1,7 +1,7 @@
 import ky from 'ky';
 import { backendUrl } from '@/agent/agent';
 
-export interface Conversation {
+interface Conversation {
     id: number;
     title: string;
     created_at: string;

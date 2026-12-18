@@ -2,10 +2,6 @@
 
 .PHONY: setup dev
 
-ifdef PROFILE
-export ATLAS_PROFILE := $(PROFILE)
-endif
-
 setup:
 	uv sync --locked --extra runtime --group demo --group test
 	npm --prefix frontend ci

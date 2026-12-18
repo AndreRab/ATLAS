@@ -80,7 +80,7 @@ def main() -> int:
                 sys.executable,
                 "-m",
                 "uvicorn",
-                "examples.serve:dev_application",
+                "examples.serve:application",
                 "--factory",
                 "--reload",
                 "--host",
