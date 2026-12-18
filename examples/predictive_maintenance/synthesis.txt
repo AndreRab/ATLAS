@@ -1,0 +1,2 @@
+Explain the synthetic bearing telemetry and threshold result using the supplied evidence.
+Do not present the fixture as operational data or recommend autonomous intervention.

@@ -1,0 +1,39 @@
+schema_version: 1
+plugins: [lpbf, offline]
+llm:
+  type: fixture
+  settings: {bundle: diagnostics}
+data_providers:
+  replay:
+    type: nist_csv
+    settings: {dataset_directory: fixtures}
+models:
+  anomaly:
+    type: lpbf_anomaly
+    settings:
+      thresholds: {x_position: 0.25, y_position: 0.25, laser_power: 10.0}
+tools:
+  diagnose:
+    type: lpbf_diagnostics
+    dependencies: {data_provider: replay, model: anomaly}
+  history:
+    type: lpbf_history
+    dependencies: {data_provider: replay}
+bundles:
+  diagnostics:
+    description: Compare the latest LPBF measurements with their commanded values.
+    tools: [diagnose, history]
+agents:
+  process_monitor:
+    type: workflow
+    settings:
+      prompts: {routing: routing.txt, synthesis: synthesis.txt}
+      bundles: [diagnostics]
+active_agent: process_monitor
+database: ../../var/lpbf.sqlite3
+dashboard:
+  title: LPBF process monitoring
+  widgets:
+    - {id: power, type: line_chart, metric: lpbf.laser_power, title: Measured laser power, unit: W}
+    - {id: speed, type: table, metric: lpbf.scan_speed, title: Measured scan speed, unit: mm/s}
+    - {id: duration, type: bar_chart, metric: tool.duration_ms, title: Tool latency, unit: ms}

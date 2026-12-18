@@ -1,0 +1,6 @@
+Classify the user's latest request into the single best scenario.
+Select exactly one value from the allowed tool bundles below.
+Allowed tool bundles:
+{tool_bundles}
+Return only the required structured output.
+Do not explain your choice.
