@@ -1,14 +1,50 @@
 schema_version: 1
 plugins: [cnc_milling]
+llm:
+  type: openai_compatible
+  settings:
+    model: ${ATLAS_LLM_MODEL}
+    endpoint: ${ATLAS_LLM_BASE_URL}
+    key_env: ${ATLAS_LLM_KEY_ENV}
 data_providers:
   replay:
     type: cnc_csv
     settings:
       dataset: fixtures/data_v1_0_1.csv
+models:
+  anomaly:
+    type: cnc_anomaly
+    settings:
+      # Absolute 99.9th percentiles on 2024-03-12, rounded up to whole units.
+      thresholds:
+        spindle_speed: 20003
+        spindle_active_power: 30
+        spindle_torque: 56
+tools:
+  diagnose:
+    type: cnc_diagnostics
+    dependencies: {data_provider: replay, model: anomaly}
+  history:
+    type: cnc_history
+    dependencies: {data_provider: replay}
+bundles:
+  diagnostics:
+    description: Check current CNC spindle readings against thresholds and review recent motion, tool and process context.
+    tools: [diagnose, history]
 agents:
-  replay_guide:
-    type: cnc_replay
-active_agent: replay_guide
+  process_monitor:
+    type: workflow
+    settings:
+      prompts:
+        routing: prompts/routing.txt
+        synthesis: prompts/synthesis.txt
+      bundles: [diagnostics]
+active_agent: process_monitor
 database: ../../var/cnc_milling.sqlite3
 dashboard:
   title: CNC milling
+  widgets:
+    - {id: power, type: line_chart, metric: cnc.spindle_active_power, title: Spindle active power, unit: W}
+    - {id: speed, type: line_chart, metric: cnc.spindle_speed, title: Spindle speed, unit: rpm}
+    - {id: torque, type: line_chart, metric: cnc.spindle_torque, title: Spindle torque, unit: N·m}
+    - {id: duration, type: bar_chart, metric: tool.duration_ms, title: Tool latency, unit: ms}

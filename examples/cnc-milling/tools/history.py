@@ -1,0 +1,20 @@
+from atlas.core.contracts import BaseDataProvider, ToolResult
+
+from ..schema import SCHEMA
+
+
+class History:
+    def __init__(self, provider: BaseDataProvider | None) -> None:
+        if provider is None or provider.get_schema().schema_id != SCHEMA.schema_id:
+            raise ValueError("CNC history requires a CNC milling provider")
+        self.provider = provider
+
+    async def execute(self, context, arguments):
+        records = await self.provider.get_history(10)
+        return ToolResult(
+            status="ok",
+            payload=[
+                {"timestamp": record.timestamp.isoformat(), **record.payload}
+                for record in records
+            ],
+        )

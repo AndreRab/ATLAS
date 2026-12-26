@@ -1,29 +1,33 @@
-"""Register the CNC milling replay deployment."""
+"""Register CNC milling components."""
 
 from pydantic import BaseModel, ConfigDict
 
-from atlas.core.contracts import AgentRequest, AgentResponse, ExecutionContext
 from atlas.core.plugins import Registries
+from atlas.core.tools import Tool
 
 from .data_provider.replay import ReplaySettings, create_replay
+from .model.anomaly import AnomalyModel, AnomalySettings
+from .tools.diagnostics import Diagnostics
+from .tools.history import History
 
 
-class ReplayAgentSettings(BaseModel):
+class ToolSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
-
-class ReplayAgent:
-    async def run(
-        self, request: AgentRequest, context: ExecutionContext
-    ) -> AgentResponse:
-        return AgentResponse(
-            answer="Open Dashboard → Simulation to start or resume the CNC milling replay."
-        )
 
 
 class CNCMillingPlugin:
     def register(self, registries: Registries) -> None:
         registries.providers.register("cnc_csv", create_replay, ReplaySettings)
-        registries.agents.register(
-            "cnc_replay", lambda settings, resources: ReplayAgent(), ReplayAgentSettings
+        registries.models.register("cnc_anomaly", AnomalyModel, AnomalySettings)
+        registries.tools.register(
+            "cnc_diagnostics",
+            lambda _, r: Tool(
+                Diagnostics(r.data_provider, r.model), ToolSettings, lambda _: {}
+            ),
+            ToolSettings,
+        )
+        registries.tools.register(
+            "cnc_history",
+            lambda _, r: Tool(History(r.data_provider), ToolSettings, lambda _: {}),
+            ToolSettings,
         )

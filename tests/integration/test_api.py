@@ -18,8 +18,8 @@ from examples.serve import application
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def isolated_config(destination: Path, **overrides) -> Path:
-    source = ROOT / "examples/lpbf/config.yaml"
+def isolated_config(destination: Path, profile: str = "lpbf", **overrides) -> Path:
+    source = ROOT / "examples" / profile / "config.yaml"
     config = yaml.safe_load(source.read_text())
     for agent in config["agents"].values():
         prompts = agent["settings"].get("prompts", {})
@@ -200,6 +200,39 @@ class APIIntegration(unittest.TestCase):
                 "/api/v1/metrics", params={"name": "lpbf.laser_power"}
             ).json()
             self.assertEqual([point["value"] for point in points], [94.815])
+
+    def test_cnc_replay_diagnostics_history_and_metrics(self):
+        config = isolated_config(self.directory, profile="cnc-milling")
+        route = "/api/v1/simulation/replay"
+        with self.client(config) as client:
+            for position, expected in [(1, "normal"), (2897, "anomaly")]:
+                start = client.post(
+                    f"{route}/start",
+                    json={"start_sample": position, "steps_per_second": 0.1},
+                )
+                self.assertEqual(start.status_code, 200, start.text)
+                client.post(f"{route}/stop").raise_for_status()
+                response = client.post(
+                    "/api/v1/invoke", json={"prompt": "Inspect spindle torque"}
+                )
+                self.assertEqual(response.status_code, 200, response.text)
+                evidence = self.evidence()
+                result = evidence["diagnose"]
+                self.assertEqual(result["diagnostics"]["status"], expected)
+                self.assertEqual(evidence["history"][-1]["timestamp"], result["timestamp"])
+
+            self.assertEqual(len(evidence["history"]), 10)
+            metrics = {m["name"]: m for m in result["diagnostics"]["metrics"]}
+            self.assertEqual(metrics["spindle_torque"]["status"], "anomaly")
+            self.assertEqual(metrics["spindle_torque"]["measured_value"], -58.78514)
+            for widget in client.get("/api/v1/dashboard").json()["widgets"]:
+                name = widget["metric"]
+                if name.startswith("cnc."):
+                    points = client.get("/api/v1/metrics", params={"name": name}).json()
+                    self.assertIn(
+                        result["sample"][name.removeprefix("cnc.")],
+                        [point["value"] for point in points],
+                    )
 
     def test_replay_controls_change_the_sample_used_by_diagnostics(self):
         config = isolated_config(self.directory)
