@@ -1,0 +1,14 @@
+schema_version: 1
+plugins: [cnc_milling]
+data_providers:
+  replay:
+    type: cnc_csv
+    settings:
+      dataset: fixtures/data_v1_0_1.csv
+agents:
+  replay_guide:
+    type: cnc_replay
+active_agent: replay_guide
+database: ../../var/cnc_milling.sqlite3
+dashboard:
+  title: CNC milling

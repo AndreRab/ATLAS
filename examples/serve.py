@@ -2,6 +2,7 @@
 
 import argparse
 import os
+from importlib import import_module
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -18,7 +19,9 @@ def application():
     if not configured:
         raise ValueError("Set ATLAS_CONFIG to the path of a deployment YAML file.")
     origin = os.getenv("FRONTEND_URL", "http://localhost:5173")
-    return create_app(ROOT / configured, {"lpbf": LPBFPlugin()}, origins=(origin,))
+    cnc = import_module("examples.cnc-milling.plugin")
+    plugins = {"lpbf": LPBFPlugin(), "cnc_milling": cnc.CNCMillingPlugin()}
+    return create_app(ROOT / configured, plugins, origins=(origin,))
 
 
 def main():
