@@ -1,0 +1,41 @@
+schema_version: 1
+plugins: [metropt3]
+llm:
+  type: openai_compatible
+  settings:
+    model: ${ATLAS_LLM_MODEL}
+    endpoint: ${ATLAS_LLM_BASE_URL}
+    key_env: ${ATLAS_LLM_KEY_ENV}
+data_providers:
+  replay:
+    type: metropt3_csv
+    settings:
+      dataset: fixtures/MetroPT3.csv
+      # One-based CSV row, excluding the header. Loading starts at step 11.
+      first_sample: 1171056
+      samples: 90
+      max_gap_seconds: 15
+tools:
+  snapshot:
+    type: metropt3_snapshot
+    dependencies: {data_provider: replay}
+bundles:
+  diagnostics:
+    description: Read the current compressor state, pressure, motor current and time under load.
+    tools: [snapshot]
+agents:
+  monitor:
+    type: workflow
+    settings:
+      prompts:
+        routing: prompts/routing.txt
+        synthesis: prompts/synthesis.txt
+      bundles: [diagnostics]
+active_agent: monitor
+database: ../../var/metropt3.sqlite3
+dashboard:
+  title: MetroPT-3 air compressor
+  widgets:
+    - {id: load, type: line_chart, metric: metropt3.loaded_seconds, title: Time under load, unit: s}
+    - {id: pressure, type: line_chart, metric: metropt3.TP3, title: Panel pressure, unit: bar}
+    - {id: current, type: line_chart, metric: metropt3.Motor_current, title: Motor current, unit: A}

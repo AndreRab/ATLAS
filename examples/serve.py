@@ -20,7 +20,12 @@ def application():
         raise ValueError("Set ATLAS_CONFIG to the path of a deployment YAML file.")
     origin = os.getenv("FRONTEND_URL", "http://localhost:5173")
     cnc = import_module("examples.cnc-milling.plugin")
-    plugins = {"lpbf": LPBFPlugin(), "cnc_milling": cnc.CNCMillingPlugin()}
+    metro = import_module("examples.air-compresion.plugin")
+    plugins = {
+        "lpbf": LPBFPlugin(),
+        "cnc_milling": cnc.CNCMillingPlugin(),
+        "metropt3": metro.MetroPT3Plugin(),
+    }
     return create_app(ROOT / configured, plugins, origins=(origin,))
 
 
