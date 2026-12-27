@@ -15,27 +15,38 @@ data_providers:
       first_sample: 1171056
       samples: 90
       max_gap_seconds: 15
+models:
+  anomaly:
+    type: metropt3_anomaly
+    settings:
+      # Flag continuous loading above ten minutes of recorded time.
+      threshold_seconds: 600
 tools:
-  snapshot:
-    type: metropt3_snapshot
+  diagnose:
+    type: metropt3_diagnostics
+    dependencies: {data_provider: replay, model: anomaly}
+  history:
+    type: metropt3_history
     dependencies: {data_provider: replay}
 bundles:
   diagnostics:
-    description: Read the current compressor state, pressure, motor current and time under load.
-    tools: [snapshot]
+    description: Check for prolonged loading and review recent compressor pressure, current and load duration.
+    tools: [diagnose, history]
 agents:
-  monitor:
+  process_monitor:
     type: workflow
     settings:
       prompts:
         routing: prompts/routing.txt
         synthesis: prompts/synthesis.txt
       bundles: [diagnostics]
-active_agent: monitor
+active_agent: process_monitor
 database: ../../var/metropt3.sqlite3
 dashboard:
   title: MetroPT-3 air compressor
   widgets:
+    - {id: anomaly, type: bar_chart, metric: metropt3.anomaly, title: Prolonged loading (1 = active)}
     - {id: load, type: line_chart, metric: metropt3.loaded_seconds, title: Time under load, unit: s}
     - {id: pressure, type: line_chart, metric: metropt3.TP3, title: Panel pressure, unit: bar}
     - {id: current, type: line_chart, metric: metropt3.Motor_current, title: Motor current, unit: A}
+    - {id: duration, type: bar_chart, metric: tool.duration_ms, title: Tool latency, unit: ms}

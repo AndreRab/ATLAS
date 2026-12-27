@@ -201,6 +201,40 @@ class APIIntegration(unittest.TestCase):
             ).json()
             self.assertEqual([point["value"] for point in points], [94.815])
 
+    def test_metropt3_loading_alert_follows_replay_position(self):
+        config = isolated_config(self.directory, profile="air-compresion")
+        route = "/api/v1/simulation/replay"
+        with self.client(config) as client:
+            for step, seconds, status in [
+                (72, 604, "anomaly"), (71, 595, "normal"), (1, 0, "normal")
+            ]:
+                client.post(
+                    f"{route}/start",
+                    json={"start_sample": step, "steps_per_second": 0.1},
+                ).raise_for_status()
+                client.post(f"{route}/stop").raise_for_status()
+                client.post(
+                    "/api/v1/invoke", json={"prompt": "Is the compressor overloaded?"}
+                ).raise_for_status()
+                evidence = self.evidence()
+                diagnosis = evidence["diagnose"]
+                history = evidence["history"]
+                self.assertEqual(len(history), min(step, 10))
+                self.assertEqual(history[-1]["timestamp"], diagnosis["timestamp"])
+                self.assertEqual(history[-1]["loaded_seconds"], seconds)
+                if step == 72:
+                    self.assertEqual(history[-2]["loaded_seconds"], 595)
+                result = diagnosis["diagnostics"]
+                self.assertEqual(result["loaded_seconds"], seconds)
+                self.assertEqual(result["threshold_seconds"], 600)
+                self.assertEqual(result["status"], status)
+            for widget in client.get("/api/v1/dashboard").json()["widgets"]:
+                name = widget["metric"]
+                points = client.get("/api/v1/metrics", params={"name": name}).json()
+                self.assertTrue(points, name)
+                if name == "metropt3.anomaly":
+                    self.assertCountEqual([p["value"] for p in points], [1, 0, 0])
+
     def test_cnc_replay_diagnostics_history_and_metrics(self):
         config = isolated_config(self.directory, profile="cnc-milling")
         route = "/api/v1/simulation/replay"
