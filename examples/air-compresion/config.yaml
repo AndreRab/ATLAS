@@ -21,6 +21,8 @@ models:
     settings:
       # Flag continuous loading above ten minutes of recorded time.
       threshold_seconds: 600
+      # Train locally using the Isolation Forest section of data_overview/metropt3.ipynb.
+      isolation_forest_path: ../../var/metropt3_isolation_forest.joblib
 tools:
   diagnose:
     type: metropt3_diagnostics
@@ -30,7 +32,7 @@ tools:
     dependencies: {data_provider: replay}
 bundles:
   diagnostics:
-    description: Check for prolonged loading and review recent compressor pressure, current and load duration.
+    description: Compare the loading duration rule and Isolation Forest with recent compressor measurements.
     tools: [diagnose, history]
 agents:
   process_monitor:
@@ -46,6 +48,7 @@ dashboard:
   title: MetroPT-3 air compressor
   widgets:
     - {id: anomaly, type: bar_chart, metric: metropt3.anomaly, title: Prolonged loading (1 = active)}
+    - {id: forest, type: line_chart, metric: metropt3.isolation_score, title: Isolation Forest score (negative = anomaly)}
     - {id: load, type: line_chart, metric: metropt3.loaded_seconds, title: Time under load, unit: s}
     - {id: pressure, type: line_chart, metric: metropt3.TP3, title: Panel pressure, unit: bar}
     - {id: current, type: line_chart, metric: metropt3.Motor_current, title: Motor current, unit: A}

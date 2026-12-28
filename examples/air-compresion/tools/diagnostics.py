@@ -29,6 +29,9 @@ class Snapshot:
                 return ToolResult(status="error", error=result.error)
             payload["diagnostics"] = result.payload
             context.metric("metropt3.anomaly", int(result.payload["status"] == "anomaly"))
+            forest = result.payload.get("isolation_forest")
+            if forest and "score" in forest:
+                context.metric("metropt3.isolation_score", forest["score"])
         for key in ("loaded_seconds", "TP3", "Motor_current"):
             context.metric(f"metropt3.{key}", record.payload[key], SCHEMA.units[key])
         return ToolResult(status="ok", payload=payload)

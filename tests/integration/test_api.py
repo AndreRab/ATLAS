@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+from importlib import import_module
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -202,7 +203,18 @@ class APIIntegration(unittest.TestCase):
             self.assertEqual([point["value"] for point in points], [94.815])
 
     def test_metropt3_loading_alert_follows_replay_position(self):
+        import pandas as pd
+
+        forest = import_module("examples.air-compresion.model.isolation_forest")
+        training = pd.DataFrame(
+            {key: range(50) for key in forest.FEATURES}
+        )
+        artifact = self.directory / "forest.joblib"
+        forest.save_model(forest.train_model(training), artifact)
         config = isolated_config(self.directory, profile="air-compresion")
+        deployment = yaml.safe_load(config.read_text())
+        deployment["models"]["anomaly"]["settings"]["isolation_forest_path"] = artifact.name
+        config.write_text(yaml.safe_dump(deployment))
         route = "/api/v1/simulation/replay"
         with self.client(config) as client:
             for step, seconds, status in [
@@ -225,6 +237,11 @@ class APIIntegration(unittest.TestCase):
                 if step == 72:
                     self.assertEqual(history[-2]["loaded_seconds"], 595)
                 result = diagnosis["diagnostics"]
+                forest_result = result["isolation_forest"]
+                self.assertEqual(
+                    forest_result["status"],
+                    "anomaly" if forest_result["score"] < 0 else "normal",
+                )
                 self.assertEqual(result["loaded_seconds"], seconds)
                 self.assertEqual(result["threshold_seconds"], 600)
                 self.assertEqual(result["status"], status)
