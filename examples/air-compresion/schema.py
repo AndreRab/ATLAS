@@ -21,10 +21,17 @@ DIGITAL = (
     "Caudal_impulses",
 )
 
+FEATURE_UNITS = {
+    "pressure_change_60s": "bar",
+    "motor_current_mean_60s": "A",
+    "duty_cycle_10min": "%",
+}
+
 SCHEMA = DataSchema(
     schema_id="metropt3",
     fields=dict.fromkeys(SIGNALS, "number")
     | dict.fromkeys(DIGITAL, "integer")
+    | dict.fromkeys(FEATURE_UNITS, "number")
     | {"loaded_seconds": "integer"},
-    units=SIGNALS | {"loaded_seconds": "s"},
+    units=SIGNALS | FEATURE_UNITS | {"loaded_seconds": "s"},
 )
