@@ -1,6 +1,5 @@
 from atlas.core.contracts import BaseDataProvider, ToolResult
-
-from ..schema import SCHEMA
+from examples.air_compression.schema import SCHEMA
 
 
 class History:

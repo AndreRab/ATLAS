@@ -6,8 +6,7 @@ from math import isfinite
 from zoneinfo import ZoneInfo
 
 from atlas.core.contracts import DataRecord
-
-from ..schema import SCHEMA
+from examples.cnc_milling.schema import SCHEMA
 
 # The fixture has local timestamps without a UTC offset.
 MACHINE_ZONE = ZoneInfo("Europe/Berlin")

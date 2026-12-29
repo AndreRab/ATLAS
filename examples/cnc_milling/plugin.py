@@ -4,11 +4,10 @@ from pydantic import BaseModel, ConfigDict
 
 from atlas.core.plugins import Registries
 from atlas.core.tools import Tool
-
-from .data_provider.replay import ReplaySettings, create_replay
-from .model.anomaly import AnomalyModel, AnomalySettings
-from .tools.diagnostics import Diagnostics
-from .tools.history import History
+from examples.cnc_milling.data_provider.replay import ReplaySettings, create_replay
+from examples.cnc_milling.model.anomaly import AnomalyModel, AnomalySettings
+from examples.cnc_milling.tools.diagnostics import Diagnostics
+from examples.cnc_milling.tools.history import History
 
 
 class ToolSettings(BaseModel):

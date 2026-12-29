@@ -3,9 +3,8 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 
 from atlas.data.replay import ReplayProvider
-
-from ..schema import SCHEMA
-from .metropt3_csv import read_records
+from examples.air_compression.data_provider.metropt3_csv import read_records
+from examples.air_compression.schema import SCHEMA
 
 
 class ReplaySettings(BaseModel):

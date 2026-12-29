@@ -3,9 +3,8 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 
 from atlas.data.replay import ReplayProvider
-
-from ..schema import SCHEMA
-from .cnc_milling import read_records
+from examples.cnc_milling.data_provider.cnc_milling import read_records
+from examples.cnc_milling.schema import SCHEMA
 
 
 class ReplaySettings(BaseModel):

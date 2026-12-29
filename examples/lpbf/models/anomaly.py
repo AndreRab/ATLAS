@@ -4,8 +4,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from atlas.core.contracts import DataRecord, ModelResult
-
-from ..schema import SCHEMA, SIGNALS
+from examples.lpbf.schema import SCHEMA, SIGNALS
 
 SignalName = Literal["x_position", "y_position", "laser_power", "scan_speed"]
 

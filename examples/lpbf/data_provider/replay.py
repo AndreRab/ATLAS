@@ -7,9 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from atlas.core.contracts import DataRecord
 from atlas.data.replay import ReplayProvider
-
-from ..schema import SCHEMA
-from .nist_csv import read_records
+from examples.lpbf.data_provider.nist_csv import read_records
+from examples.lpbf.schema import SCHEMA
 
 
 class Settings(BaseModel):

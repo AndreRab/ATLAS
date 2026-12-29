@@ -4,8 +4,7 @@ from pydantic import BaseModel, ConfigDict, PositiveInt
 
 from atlas.core.contracts import DataRecord, ModelResult
 from atlas.models.threshold import ThresholdModel, ThresholdSettings
-
-from ..schema import SCHEMA
+from examples.air_compression.schema import SCHEMA
 
 
 class AnomalySettings(BaseModel):
@@ -21,7 +20,9 @@ class AnomalyModel:
         if settings.isolation_forest_path is not None:
             path = directory / settings.isolation_forest_path
             if path.is_file():
-                from .isolation_forest import IsolationForestModel
+                from examples.air_compression.model.isolation_forest import (
+                    IsolationForestModel,
+                )
 
                 self.forest = IsolationForestModel(path)
         self.duration = ThresholdModel(

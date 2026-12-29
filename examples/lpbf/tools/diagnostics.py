@@ -1,6 +1,5 @@
 from atlas.core.contracts import BaseDataProvider, BaseDomainModel, ToolResult
-
-from ..schema import SCHEMA, SIGNALS
+from examples.lpbf.schema import SCHEMA, SIGNALS
 
 
 class Diagnostics:

@@ -6,8 +6,7 @@ from itertools import islice
 from math import isfinite
 
 from atlas.core.contracts import DataRecord
-
-from ..schema import SCHEMA
+from examples.lpbf.schema import SCHEMA
 
 OFFSETS = {"x_position": 2, "y_position": 3, "laser_power": 4, "scan_speed": 5}
 

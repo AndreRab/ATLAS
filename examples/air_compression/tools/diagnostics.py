@@ -4,8 +4,7 @@ from atlas.core.contracts import (
     DataRecord,
     ToolResult,
 )
-
-from ..schema import SCHEMA
+from examples.air_compression.schema import SCHEMA
 
 
 class Snapshot:

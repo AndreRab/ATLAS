@@ -1,6 +1,5 @@
 from atlas.core.contracts import BaseDataProvider, ToolResult
-
-from ..schema import SCHEMA
+from examples.cnc_milling.schema import SCHEMA
 
 
 class History:

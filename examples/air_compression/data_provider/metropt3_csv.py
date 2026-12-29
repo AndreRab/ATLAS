@@ -5,9 +5,10 @@ from itertools import islice
 from zoneinfo import ZoneInfo
 
 from atlas.core.contracts import DataRecord
-
-from ..schema import DIGITAL, SCHEMA, SIGNALS
-from .feature_engineering import CompressorFeatures
+from examples.air_compression.data_provider.feature_engineering import (
+    CompressorFeatures,
+)
+from examples.air_compression.schema import DIGITAL, SCHEMA, SIGNALS
 
 
 def read_records(

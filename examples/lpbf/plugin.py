@@ -3,11 +3,10 @@
 from pydantic import BaseModel, ConfigDict
 
 from atlas.core.tools import Tool
-
-from .data_provider.replay import LPBFReplayProvider, ReplaySettings
-from .models.anomaly import AnomalyModel, AnomalySettings
-from .tools.diagnostics import Diagnostics
-from .tools.history import History
+from examples.lpbf.data_provider.replay import LPBFReplayProvider, ReplaySettings
+from examples.lpbf.models.anomaly import AnomalyModel, AnomalySettings
+from examples.lpbf.tools.diagnostics import Diagnostics
+from examples.lpbf.tools.history import History
 
 
 class ToolSettings(BaseModel):

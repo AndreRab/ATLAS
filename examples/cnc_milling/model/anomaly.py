@@ -5,8 +5,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from atlas.core.contracts import DataRecord, ModelResult
-
-from ..schema import SCHEMA, SIGNALS
+from examples.cnc_milling.schema import SCHEMA, SIGNALS
 
 
 class AnomalySettings(BaseModel):
