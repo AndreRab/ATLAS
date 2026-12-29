@@ -1,8 +1,9 @@
 """Shared request, result and extension contracts."""
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Literal, Protocol
+from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import AwareDatetime, BaseModel, Field, JsonValue, PrivateAttr
 
@@ -50,6 +51,36 @@ class DataRecord(BaseModel):
     payload: dict[str, JsonValue]
 
 
+class BaseDataProvider(Protocol):
+    async def get_current_state(self) -> DataRecord: ...
+
+    async def get_history(self, limit: int) -> list[DataRecord]: ...
+
+    def get_schema(self) -> DataSchema: ...
+
+
+@dataclass(frozen=True)
+class DataSnapshot:
+    """Records at a fixed, one-based current position."""
+
+    records: tuple[DataRecord, ...]
+    position: int
+
+    @property
+    def current(self) -> DataRecord:
+        return self.records[self.position - 1]
+
+    def history(self, limit: int) -> list[DataRecord]:
+        if limit < 0:
+            raise ValueError("History limit must be nonnegative")
+        return list(self.records[max(0, self.position - limit) : self.position])
+
+
+@runtime_checkable
+class SnapshotProvider(BaseDataProvider, Protocol):
+    def get_snapshot(self) -> DataSnapshot: ...
+
+
 class ModelResult(ToolResult):
     model_id: str
     version: str | None = None
@@ -73,6 +104,32 @@ class ExecutionContext(BaseModel):
     session_id: str
     deadline: AwareDatetime | None = None
     _analytics: AnalyticsSink | None = PrivateAttr(default=None)
+    _snapshots: dict[int, tuple[SnapshotProvider, DataSnapshot]] = PrivateAttr(
+        default_factory=dict
+    )
+
+    def _snapshot(self, provider: BaseDataProvider) -> DataSnapshot | None:
+        if not isinstance(provider, SnapshotProvider):
+            return None
+        key = id(provider)
+        if key not in self._snapshots:
+            # Keep the provider alive so its identity cannot be reused in this request.
+            self._snapshots[key] = (provider, provider.get_snapshot())
+        return self._snapshots[key][1]
+
+    async def get_current_state(self, provider: BaseDataProvider) -> DataRecord:
+        snapshot = self._snapshot(provider)
+        if snapshot is not None:
+            return snapshot.current
+        return await provider.get_current_state()
+
+    async def get_history(
+        self, provider: BaseDataProvider, limit: int
+    ) -> list[DataRecord]:
+        snapshot = self._snapshot(provider)
+        if snapshot is not None:
+            return snapshot.history(limit)
+        return await provider.get_history(limit)
 
     def use_analytics(self, sink: AnalyticsSink | None) -> None:
         self._analytics = sink
@@ -111,14 +168,6 @@ class BaseTool(Protocol):
     async def execute(
         self, context: ExecutionContext, arguments: Mapping[str, JsonValue]
     ) -> ToolResult: ...
-
-
-class BaseDataProvider(Protocol):
-    async def get_current_state(self) -> DataRecord: ...
-
-    async def get_history(self, limit: int) -> list[DataRecord]: ...
-
-    def get_schema(self) -> DataSchema: ...
 
 
 class BaseDomainModel(Protocol):

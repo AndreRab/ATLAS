@@ -3,11 +3,15 @@
 from collections import deque
 from datetime import datetime, timedelta
 from itertools import islice
-from math import fsum
+from math import fsum, isfinite
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     import pandas as pd
+
+
+def finite_reading(value: float | None) -> float | None:
+    return value if value is not None and isfinite(value) else None
 
 
 class CompressorFeatures:
@@ -20,7 +24,11 @@ class CompressorFeatures:
         self.total_loaded = 0.0
 
     def update(
-        self, timestamp: datetime, pressure: float, current: float, loaded: bool
+        self,
+        timestamp: datetime,
+        pressure: float | None,
+        current: float | None,
+        loaded: bool,
     ) -> dict[str, float | None]:
         """Consume one observation. A valve state holds until the next sample."""
         if self.previous is not None:
@@ -44,9 +52,16 @@ class CompressorFeatures:
             self.minute.popleft()
         pressure_change = mean_current = None
         if self.minute[0][0] <= minute_start:
-            pressure_change = pressure - self.minute[0][1]
-            samples = islice(self.minute, 1, None)
-            mean_current = fsum(row[2] for row in samples) / (len(self.minute) - 1)
+            earlier_pressure = self.minute[0][1]
+            if pressure is not None and earlier_pressure is not None:
+                pressure_change = finite_reading(pressure - earlier_pressure)
+            currents = [
+                value
+                for _, _, value in islice(self.minute, 1, None)
+                if value is not None
+            ]
+            if len(currents) == len(self.minute) - 1:
+                mean_current = fsum(currents) / len(currents)
 
         duty_start = timestamp - timedelta(seconds=600)
         self.ten_minutes.append((timestamp, self.total_loaded, loaded))
@@ -82,7 +97,10 @@ def add_features(data: "pd.DataFrame", max_gap_seconds: int = 15) -> "pd.DataFra
         index=False, name=None
     ):
         values = state.update(
-            timestamp.to_pydatetime(), pressure, current, comp == 0 and valve == 1
+            timestamp.to_pydatetime(),
+            finite_reading(pressure),
+            finite_reading(current),
+            comp == 0 and valve == 1,
         )
         for key, value in values.items():
             features[key].append(value)

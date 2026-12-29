@@ -1,6 +1,8 @@
+import csv
 import json
 import os
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -14,6 +16,7 @@ from pydantic import BaseModel
 from atlas.core.contracts import AgentResponse
 from atlas.interfaces.http import create_app
 from examples.air_compression.model import isolation_forest as forest
+from examples.air_compression.schema import DIGITAL, SIGNALS
 from examples.serve import application
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -250,6 +253,76 @@ class APIIntegration(unittest.TestCase):
                 self.assertTrue(points, name)
                 if name == "metropt3.anomaly":
                     self.assertCountEqual([p["value"] for p in points], [1, 0, 0])
+
+    def test_running_replay_uses_one_snapshot_per_chat_request(self):
+        config = isolated_config(self.directory, profile="air_compression")
+        route = "/api/v1/simulation/replay"
+        with self.client(config) as client:
+            with patch("atlas.data.replay.monotonic", return_value=100):
+                client.post(
+                    f"{route}/start",
+                    json={"start_sample": 71, "steps_per_second": 1},
+                ).raise_for_status()
+            with patch("atlas.data.replay.monotonic", side_effect=[100, 101]):
+                for seconds, status in [(595, "normal"), (604, "anomaly")]:
+                    client.post(
+                        "/api/v1/invoke",
+                        json={"prompt": "Is the compressor overloaded?"},
+                    ).raise_for_status()
+                    evidence = self.evidence()
+                    diagnosis = evidence["diagnose"]
+                    self.assertEqual(
+                        evidence["history"][-1]["timestamp"], diagnosis["timestamp"]
+                    )
+                    self.assertEqual(evidence["history"][-1]["loaded_seconds"], seconds)
+                    self.assertEqual(diagnosis["diagnostics"]["loaded_seconds"], seconds)
+                    self.assertEqual(diagnosis["diagnostics"]["status"], status)
+
+    def test_metropt3_missing_analog_readings_preserve_chat(self):
+        dataset = self.directory / "missing_readings.csv"
+        start = datetime(2020, 7, 15, 12)
+        with dataset.open("w", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=["timestamp", *SIGNALS, *DIGITAL])
+            writer.writeheader()
+            for index in range(7):
+                row = dict.fromkeys([*SIGNALS, *DIGITAL], 0)
+                row.update(
+                    timestamp=(start + timedelta(seconds=index * 10)).isoformat(),
+                    DV_eletric=1,
+                    TP3="NaN" if index == 6 else 5,
+                    H1="" if index == 6 else 1,
+                    Motor_current="Inf" if index == 4 else 7,
+                )
+                writer.writerow(row)
+        config = isolated_config(
+            self.directory,
+            profile="air_compression",
+            data_providers={
+                "replay": {
+                    "type": "metropt3_csv",
+                    "settings": {
+                        "dataset": str(dataset),
+                        "first_sample": 6,
+                        "samples": 2,
+                    },
+                }
+            },
+        )
+        with self.client(config) as client:
+            client.post(
+                "/api/v1/invoke", json={"prompt": "Is the compressor overloaded?"}
+            ).raise_for_status()
+            evidence = self.evidence()
+            diagnosis = evidence["diagnose"]
+            sample = diagnosis["sample"]
+            self.assertEqual(diagnosis["diagnostics"]["loaded_seconds"], 60)
+            self.assertEqual(diagnosis["diagnostics"]["status"], "normal")
+            for field in ("TP3", "H1", "pressure_change_60s", "motor_current_mean_60s"):
+                with self.subTest(field=field):
+                    self.assertIsNone(sample[field])
+                    self.assertIsNone(evidence["history"][-1][field])
+            pressure = client.get("/api/v1/metrics", params={"name": "metropt3.TP3"})
+            self.assertEqual(pressure.raise_for_status().json(), [])
 
     def test_cnc_replay_diagnostics_history_and_metrics(self):
         config = isolated_config(self.directory, profile="cnc_milling")

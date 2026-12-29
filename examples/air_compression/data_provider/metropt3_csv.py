@@ -7,8 +7,20 @@ from zoneinfo import ZoneInfo
 from atlas.core.contracts import DataRecord
 from examples.air_compression.data_provider.feature_engineering import (
     CompressorFeatures,
+    finite_reading,
 )
 from examples.air_compression.schema import DIGITAL, SCHEMA, SIGNALS
+
+
+def analog_reading(raw: str) -> float | None:
+    return finite_reading(float(raw)) if raw.strip() else None
+
+
+def binary_reading(raw: str, column: str) -> int:
+    value = float(raw)
+    if value not in (0, 1):
+        raise ValueError(f"Invalid binary reading for {column}")
+    return int(value)
 
 
 def read_records(
@@ -39,26 +51,24 @@ def read_records(
         try:
             raw_time, pressure, current, comp, valve = (values[i] for i in positions)
             timestamp = datetime.fromisoformat(raw_time)
+            comp_state = binary_reading(comp, "COMP")
+            valve_state = binary_reading(valve, "DV_eletric")
             derived = features.update(
                 timestamp,
-                float(pressure),
-                float(current),
-                float(comp) == 0 and float(valve) == 1,
+                analog_reading(pressure),
+                analog_reading(current),
+                comp_state == 0 and valve_state == 1,
             )
             if index < start:
                 continue
             row = dict(zip(header, values, strict=True))
             if timestamp.tzinfo is None:
                 timestamp = timestamp.replace(tzinfo=zone)
-            payload = {key: float(row[key]) for key in SIGNALS}
-            for key in DIGITAL:
-                value = float(row[key])
-                if value not in (0, 1):
-                    raise ValueError(f"Invalid binary reading for {key}")
-                payload[key] = int(value)
+            payload = {key: analog_reading(row[key]) for key in SIGNALS}
+            payload.update({key: binary_reading(row[key], key) for key in DIGITAL})
         except (ValueError, IndexError) as error:
             raise ValueError(
-                f"Invalid MetroPT-3 sample in {name} at row {reader.line_num}"
+                f"Invalid MetroPT-3 sample in {name} at row {reader.line_num}: {error}"
             ) from error
 
         payload.update(derived)

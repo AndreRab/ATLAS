@@ -9,7 +9,7 @@ class History:
         self.provider = provider
 
     async def execute(self, context, arguments):
-        records = await self.provider.get_history(10)
+        records = await context.get_history(self.provider, 10)
         return ToolResult(
             status="ok",
             payload=[

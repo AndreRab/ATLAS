@@ -4,7 +4,7 @@ from itertools import chain
 from time import monotonic
 from uuid import uuid4
 
-from atlas.core.contracts import DataRecord, DataSchema
+from atlas.core.contracts import DataRecord, DataSchema, DataSnapshot
 from atlas.data.fixtures import FixtureProvider
 
 
@@ -99,9 +99,12 @@ class ReplayProvider(FixtureProvider):
             self._started = monotonic()
         return self.status()
 
-    async def get_current_state(self) -> DataRecord:
+    def get_snapshot(self) -> DataSnapshot:
         self.status()
-        return self._steps[self._position - 1]
+        return DataSnapshot(self._steps, self._position)
+
+    async def get_current_state(self) -> DataRecord:
+        return self.get_snapshot().current
 
     def steps(self, start: int, limit: int) -> list[dict]:
         self.status()
@@ -116,5 +119,4 @@ class ReplayProvider(FixtureProvider):
     async def get_history(self, limit: int) -> list[DataRecord]:
         if limit < 0:
             raise ValueError("History limit must be nonnegative")
-        self.status()
-        return list(self._steps[max(0, self._position - limit) : self._position])
+        return self.get_snapshot().history(limit)

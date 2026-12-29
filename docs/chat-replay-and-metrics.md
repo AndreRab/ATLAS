@@ -103,8 +103,10 @@ speed. [LPBF provider](../examples/lpbf/data_provider/replay.py) ·
 | `POST /api/v1/simulation/replay/resume` | Continues a paused replay. |
 
 The simulation service and the tools receive the same provider instance.
-For a repeatable diagnosis, pause before sending the prompt. During a running
-replay, the current row can advance while the LLM is routing the request.
+The diagnostic and history tools share a snapshot captured when the first
+tool reads the replay for that request. To diagnose a specific row, pause
+before sending the prompt. A running replay can advance during routing,
+before either tool reads it.
 [Simulation routes](../src/atlas/interfaces/routes/simulation.py) ·
 [Simulation service](../src/atlas/application/simulation.py)
 

@@ -20,7 +20,7 @@ class Snapshot:
         return {"record": record.model_dump(mode="json"), "units": SCHEMA.units}
 
     async def execute(self, context, arguments):
-        record = await self.provider.get_current_state()
+        record = await context.get_current_state(self.provider)
         payload = self.sample_payload(record)
         if self.model is not None:
             result = await self.model.predict(record)
@@ -32,7 +32,9 @@ class Snapshot:
             if forest and "score" in forest:
                 context.metric("metropt3.isolation_score", forest["score"])
         for key in ("loaded_seconds", "TP3", "Motor_current"):
-            context.metric(f"metropt3.{key}", record.payload[key], SCHEMA.units[key])
+            value = record.payload[key]
+            if value is not None:
+                context.metric(f"metropt3.{key}", value, SCHEMA.units[key])
         return ToolResult(status="ok", payload=payload)
 
 

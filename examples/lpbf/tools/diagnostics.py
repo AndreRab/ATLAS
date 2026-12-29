@@ -17,7 +17,7 @@ class Diagnostics:
             raise ValueError("LPBF diagnostics requires an anomaly model")
 
     async def execute(self, context, arguments):
-        record = await self.provider.get_current_state()
+        record = await context.get_current_state(self.provider)
         result = await self.model.predict(record)
         for key in ("laser_power", "scan_speed"):
             pair = record.payload[key]

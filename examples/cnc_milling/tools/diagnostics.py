@@ -14,7 +14,7 @@ class Diagnostics:
         self.model = model
 
     async def execute(self, context, arguments):
-        record = await self.provider.get_current_state()
+        record = await context.get_current_state(self.provider)
         result = await self.model.predict(record)
         for key in ("spindle_speed", "spindle_active_power", "spindle_torque"):
             value = record.payload.get(key)

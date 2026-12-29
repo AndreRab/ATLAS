@@ -8,5 +8,5 @@ class History:
             raise ValueError("LPBF history requires a replay provider")
 
     async def execute(self, context, arguments):
-        records = await self.provider.get_history(10)
+        records = await context.get_history(self.provider, 10)
         return ToolResult(status="ok", payload=[record.payload for record in records])
