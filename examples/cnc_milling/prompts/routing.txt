@@ -1,3 +1,6 @@
 Select the best available bundle for the user's CNC milling question.
 {tool_bundles}
+Choose diagnostics for the current state or any anomaly or threshold question.
+Choose historical_comparison for changes in readings, tool ID, or process phase across recent samples.
+If the question asks about both a trend and a threshold crossing, choose diagnostics.
 Return only the requested structured output.

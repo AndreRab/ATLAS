@@ -48,6 +48,7 @@ class APIIntegration(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.directory = Path(directory.name)
         self.completions = []
+        self.selected_bundle = "diagnostics"
         self.enterContext(patch("examples.serve.ROOT", self.directory))
         self.enterContext(
             patch.dict(
@@ -83,7 +84,10 @@ class APIIntegration(unittest.TestCase):
         self.completions.append(body)
         if "response_format" in body:
             content = json.dumps(
-                {"bundle": "diagnostics", "query": body["messages"][-1]["content"]}
+                {
+                    "bundle": self.selected_bundle,
+                    "query": body["messages"][-1]["content"],
+                }
             )
         else:
             content = "LPBF diagnostics complete."
@@ -442,7 +446,12 @@ class APIIntegration(unittest.TestCase):
                     "/api/v1/invoke", json={"prompt": "Inspect the laser power"}
                 )
                 self.assertEqual(response.status_code, 200, response.text)
-                self.assertEqual(self.evidence()["diagnose"]["source"], "L10.csv")
+                evidence = self.evidence()
+                self.assertEqual(evidence["diagnose"]["source"], "L10.csv")
+                self.assertEqual(
+                    [sample["source"] for sample in evidence["history"]],
+                    ["L2.csv", "L2.csv", "L10.csv"],
+                )
                 clock.return_value = 132
                 steps = client.get(
                     f"{route}/steps", params={"run": status["run"], "limit": 50}
@@ -487,6 +496,36 @@ class APIIntegration(unittest.TestCase):
         self.assertEqual(
             self.evidence()["diagnose"]["sample"]["laser_power"]["measured"], 94.815
         )
+
+    def test_examples_can_route_to_history_without_diagnostics(self):
+        self.selected_bundle = "historical_comparison"
+        cases = [
+            ("lpbf", "How did measured laser power change recently?", "laser_power"),
+            ("air_compression", "How did panel pressure change recently?", "TP3"),
+            ("cnc_milling", "Has the spindle torque changed recently?", "spindle_torque"),
+        ]
+        for profile, prompt, field in cases:
+            with self.subTest(profile=profile):
+                config = isolated_config(self.directory, profile=profile)
+                self.completions.clear()
+                with self.client(config) as client:
+                    client.post("/api/v1/invoke", json={"prompt": prompt}).raise_for_status()
+                routing, _ = self.completions
+                schema = routing["response_format"]["json_schema"]["schema"]
+                self.assertEqual(
+                    schema["properties"]["bundle"]["enum"],
+                    ["diagnostics", "historical_comparison"],
+                )
+                evidence = self.evidence()
+                self.assertEqual(set(evidence), {"history"})
+                history = evidence["history"]
+                self.assertEqual(len(history), 10)
+                self.assertIn(field, history[-1])
+                if profile == "lpbf":
+                    self.assertEqual(history[-1]["source"], "L0001.csv")
+                    self.assertIn("build_time_us", history[-1])
+                else:
+                    self.assertIn("timestamp", history[-1])
 
     def test_application_requires_config_path(self):
         os.environ.pop("ATLAS_CONFIG", None)

@@ -42,9 +42,19 @@ For `process_monitor`, the `workflow` agent runs three LangGraph nodes:
 | `execute` | Atlas looks up the tools in the selected bundle and runs them through `ToolExecutor`, which validates arguments and limits concurrency and execution time. | One `ToolResult` per configured tool. |
 | `synthesize` | The LLM receives the synthesis prompt, chat context, and tool results as JSON. | Answer text returned to the conversation service. |
 
-The LPBF agent has one allowed bundle, `diagnostics`, which contains
-`diagnose` and `history`. The routing call uses a JSON Schema response format
-to constrain the selected bundle. By default, a tool error aborts synthesis.
+Each example offers `diagnostics` and `historical_comparison`. The diagnostics
+bundle runs `diagnose` and `history` for current-state and anomaly questions.
+Historical comparison runs `history` on its own for changes across recent
+samples.
+
+| Profile | Example history question |
+| --- | --- |
+| LPBF | How did measured laser power change recently? |
+| MetroPT-3 | How did panel pressure change recently? |
+| CNC milling | Did the active tool change in the recent samples? |
+
+The routing call uses a JSON Schema response format to constrain the selected
+bundle. By default, a tool error aborts synthesis.
 An agent configured with `failure_mode: partial` sends successful evidence
 and tool errors to synthesis. On success, the conversation service stores
 the prompt and answer in SQLite and returns the conversation ID.
@@ -59,8 +69,8 @@ anomaly when the absolute difference exceeds the configured threshold. For
 example, a command of `100 W` and a measurement of `94.815 W` differ by
 `5.185 W`, which is within the bundled `10 W` laser-power threshold. A missing
 command, measurement, or threshold gives that signal `not_evaluated` status.
-`history` reads up to ten recent samples from the same provider. These are
-the results the synthesis prompt uses to explain the process state.
+`history` reads up to ten recent samples from the same provider. It includes
+the source filename and build time for each sample.
 [Diagnostics](../examples/lpbf/tools/diagnostics.py) · [Anomaly model](../examples/lpbf/models/anomaly.py) ·
 [History](../examples/lpbf/tools/history.py)
 

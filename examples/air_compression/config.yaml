@@ -32,8 +32,11 @@ tools:
     dependencies: {data_provider: replay}
 bundles:
   diagnostics:
-    description: Compare the loading duration rule and Isolation Forest with recent compressor measurements.
+    description: Inspect the current compressor state, check for prolonged loading, or review the Isolation Forest result.
     tools: [diagnose, history]
+  historical_comparison:
+    description: Compare recent panel pressure, motor current, and time under load, or identify changes in loading state.
+    tools: [history]
 agents:
   process_monitor:
     type: workflow
@@ -41,7 +44,7 @@ agents:
       prompts:
         routing: prompts/routing.txt
         synthesis: prompts/synthesis.txt
-      bundles: [diagnostics]
+      bundles: [diagnostics, historical_comparison]
 active_agent: process_monitor
 database: ../../var/metropt3.sqlite3
 dashboard:

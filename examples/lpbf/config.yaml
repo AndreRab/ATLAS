@@ -24,8 +24,11 @@ tools:
     dependencies: {data_provider: replay}
 bundles:
   diagnostics:
-    description: Compare the latest LPBF measurements with their commanded values.
+    description: Inspect the current LPBF state, evaluate deviations from commanded values, or explain an anomaly using recent readings.
     tools: [diagnose, history]
+  historical_comparison:
+    description: Compare commanded and measured laser power, scan speed, or position across recent replay samples.
+    tools: [history]
 agents:
   process_monitor:
     type: workflow
@@ -33,7 +36,7 @@ agents:
       prompts:
         routing: prompts/routing.txt
         synthesis: prompts/synthesis.txt
-      bundles: [diagnostics]
+      bundles: [diagnostics, historical_comparison]
 active_agent: process_monitor
 database: ../../var/lpbf.sqlite3
 dashboard:

@@ -2,5 +2,7 @@ Classify the user's latest request into the single best scenario.
 Select exactly one value from the allowed tool bundles below.
 Allowed tool bundles:
 {tool_bundles}
+Choose diagnostics for the current state or any request to evaluate a threshold or explain an anomaly.
+Choose historical_comparison for changes, trends, or comparisons between recent samples when the user asks about the readings themselves.
 Return only the required structured output.
 Do not explain your choice.

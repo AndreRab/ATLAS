@@ -66,7 +66,7 @@ and settings. ATLAS also registers shared types such as `workflow` and
 flowchart LR
     HTTP["POST /api/v1/invoke"] --> Chat["runtime.conversations"]
     Chat --> Agent["process_monitor workflow"]
-    Agent --> Tools["diagnose and history"]
+    Agent --> Tools["Selected tool bundle"]
     Tools --> Answer["LLM synthesizes the answer"]
 ```
 
@@ -74,12 +74,12 @@ The [HTTP route](../src/atlas/interfaces/routes/conversations.py) gets the
 running `Atlas` through a [FastAPI dependency](../src/atlas/interfaces/dependencies.py).
 The conversation service loads chat history and calls the agent. The
 [workflow](../src/atlas/reasoning/workflow.py) first asks the LLM to choose an
-allowed bundle. In LPBF the configured bundle is `diagnostics`, which runs
-`diagnose` and `history`. The tools return the current measurement, threshold
-evaluation, and recent readings. The workflow sends chat context and tool
-results to the configured LLM endpoint to synthesize an answer. The
-[conversation service](../src/atlas/application/conversations.py) stores the
-exchange in SQLite.
+allowed bundle. In LPBF, `diagnostics` runs `diagnose` and `history` for
+questions about current measurements and thresholds. `historical_comparison`
+runs `history` for comparisons across recent readings. The workflow sends
+chat context and tool results to the configured LLM endpoint to synthesize
+an answer. The [conversation service](../src/atlas/application/conversations.py)
+stores the exchange in SQLite.
 
 The [diagnostics tool](../examples/lpbf/tools/diagnostics.py) also emits power
 and speed measurements. Analytics records them when enabled. The dashboard

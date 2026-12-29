@@ -11,4 +11,4 @@ Only report a tool change when history shows two different known tool identifier
 
 Use diagnose.diagnostics for the current sample. A statistical threshold is crossed when the absolute measurement strictly exceeds threshold_abs. Preserve the measured sign. Mention missing measurements and partial evaluations. Limit conclusions to readings and threshold crossings. These thresholds cannot establish machine safety, condition or the cause of a deviation.
 
-Describe trends when asked. History contains up to ten samples, oldest first. Include both timestamps and values for each comparison. Account for gaps and distinguish replay time from wall-clock time. Axis feeds are in mm/min. If data is missing, explain the available range.
+Describe trends when asked. History contains up to ten samples, oldest first. When the evidence contains only history, compare readings or documented changes within that window. Identify thresholds only when diagnostics are present. Include both timestamps and values for each comparison. Account for gaps and distinguish replay time from wall-clock time. Axis feeds are in mm/min. If data is missing, explain the available range.

@@ -29,8 +29,11 @@ tools:
     dependencies: {data_provider: replay}
 bundles:
   diagnostics:
-    description: Check current CNC spindle readings against thresholds and review recent motion, tool and process context.
+    description: Inspect the current CNC state or check spindle readings against thresholds with recent process context.
     tools: [diagnose, history]
+  historical_comparison:
+    description: Compare recent spindle readings or identify changes in tool ID, axis feed, or process phase.
+    tools: [history]
 agents:
   process_monitor:
     type: workflow
@@ -38,7 +41,7 @@ agents:
       prompts:
         routing: prompts/routing.txt
         synthesis: prompts/synthesis.txt
-      bundles: [diagnostics]
+      bundles: [diagnostics, historical_comparison]
 active_agent: process_monitor
 database: ../../var/cnc_milling.sqlite3
 dashboard:

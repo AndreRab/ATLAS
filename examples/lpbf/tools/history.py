@@ -9,4 +9,9 @@ class History:
 
     async def execute(self, context, arguments):
         records = await context.get_history(self.provider, 10)
-        return ToolResult(status="ok", payload=[record.payload for record in records])
+        return ToolResult(
+            status="ok",
+            payload=[
+                {"source": record.source_id, **record.payload} for record in records
+            ],
+        )

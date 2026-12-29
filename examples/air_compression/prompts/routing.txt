@@ -1,2 +1,5 @@
 Select the bundle for the compressor question and return the required structured output.
 {tool_bundles}
+Choose diagnostics for the current state, prolonged loading, or any anomaly or threshold question.
+Choose historical_comparison for how pressure, current, or load changed across recent samples.
+If the question asks about both a trend and a threshold crossing, choose diagnostics.
