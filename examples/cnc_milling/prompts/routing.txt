@@ -1,0 +1,3 @@
+Select the best available bundle for the user's CNC milling question.
+{tool_bundles}
+Return only the requested structured output.

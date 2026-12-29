@@ -8,8 +8,9 @@ to follow the names and settings in the examples.
 
 `make dev` runs `scripts/dev.py`, which starts Uvicorn and Vite. Uvicorn uses
 `examples.serve:application` as its app factory. That function reads
-`ATLAS_CONFIG` and passes the YAML path, `{"lpbf": LPBFPlugin()}`, and the
-frontend origin to `create_app()`. The app factory attaches CORS middleware
+`ATLAS_CONFIG` and passes the YAML path, the available example plugins, and the
+frontend origin to `create_app()`. The deployment YAML selects which plugins
+to register. The app factory attaches CORS middleware
 and three groups of routes under `/api/v1` for conversations, monitoring,
 and simulation. The `lifespan` function captures the path and plugin mapping
 for startup. [Dev launcher](../scripts/dev.py) · [Server factory](../examples/serve.py) ·

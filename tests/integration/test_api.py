@@ -13,13 +13,14 @@ from pydantic import BaseModel
 
 from atlas.core.contracts import AgentResponse
 from atlas.interfaces.http import create_app
+from examples.air_compression.model import isolation_forest as forest
 from examples.serve import application
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def isolated_config(destination: Path, **overrides) -> Path:
-    source = ROOT / "examples/lpbf/config.yaml"
+def isolated_config(destination: Path, profile: str = "lpbf", **overrides) -> Path:
+    source = ROOT / "examples" / profile / "config.yaml"
     config = yaml.safe_load(source.read_text())
     for agent in config["agents"].values():
         prompts = agent["settings"].get("prompts", {})
@@ -200,6 +201,88 @@ class APIIntegration(unittest.TestCase):
                 "/api/v1/metrics", params={"name": "lpbf.laser_power"}
             ).json()
             self.assertEqual([point["value"] for point in points], [94.815])
+
+    def test_metropt3_loading_alert_follows_replay_position(self):
+        import pandas as pd
+
+        training = pd.DataFrame(
+            {key: range(50) for key in forest.FEATURES}
+        )
+        artifact = self.directory / "forest.joblib"
+        forest.save_model(forest.train_model(training), artifact)
+        config = isolated_config(self.directory, profile="air_compression")
+        deployment = yaml.safe_load(config.read_text())
+        deployment["models"]["anomaly"]["settings"]["isolation_forest_path"] = artifact.name
+        config.write_text(yaml.safe_dump(deployment))
+        route = "/api/v1/simulation/replay"
+        with self.client(config) as client:
+            for step, seconds, status in [
+                (72, 604, "anomaly"), (71, 595, "normal"), (1, 0, "normal")
+            ]:
+                client.post(
+                    f"{route}/start",
+                    json={"start_sample": step, "steps_per_second": 0.1},
+                ).raise_for_status()
+                client.post(f"{route}/stop").raise_for_status()
+                client.post(
+                    "/api/v1/invoke", json={"prompt": "Is the compressor overloaded?"}
+                ).raise_for_status()
+                evidence = self.evidence()
+                diagnosis = evidence["diagnose"]
+                history = evidence["history"]
+                self.assertEqual(len(history), min(step, 10))
+                self.assertEqual(history[-1]["timestamp"], diagnosis["timestamp"])
+                self.assertEqual(history[-1]["loaded_seconds"], seconds)
+                if step == 72:
+                    self.assertEqual(history[-2]["loaded_seconds"], 595)
+                result = diagnosis["diagnostics"]
+                forest_result = result["isolation_forest"]
+                self.assertEqual(
+                    forest_result["status"],
+                    "anomaly" if forest_result["score"] < 0 else "normal",
+                )
+                self.assertEqual(result["loaded_seconds"], seconds)
+                self.assertEqual(result["threshold_seconds"], 600)
+                self.assertEqual(result["status"], status)
+            for widget in client.get("/api/v1/dashboard").json()["widgets"]:
+                name = widget["metric"]
+                points = client.get("/api/v1/metrics", params={"name": name}).json()
+                self.assertTrue(points, name)
+                if name == "metropt3.anomaly":
+                    self.assertCountEqual([p["value"] for p in points], [1, 0, 0])
+
+    def test_cnc_replay_diagnostics_history_and_metrics(self):
+        config = isolated_config(self.directory, profile="cnc_milling")
+        route = "/api/v1/simulation/replay"
+        with self.client(config) as client:
+            for position, expected in [(1, "normal"), (2897, "anomaly")]:
+                start = client.post(
+                    f"{route}/start",
+                    json={"start_sample": position, "steps_per_second": 0.1},
+                )
+                self.assertEqual(start.status_code, 200, start.text)
+                client.post(f"{route}/stop").raise_for_status()
+                response = client.post(
+                    "/api/v1/invoke", json={"prompt": "Inspect spindle torque"}
+                )
+                self.assertEqual(response.status_code, 200, response.text)
+                evidence = self.evidence()
+                result = evidence["diagnose"]
+                self.assertEqual(result["diagnostics"]["status"], expected)
+                self.assertEqual(evidence["history"][-1]["timestamp"], result["timestamp"])
+
+            self.assertEqual(len(evidence["history"]), 10)
+            metrics = {m["name"]: m for m in result["diagnostics"]["metrics"]}
+            self.assertEqual(metrics["spindle_torque"]["status"], "anomaly")
+            self.assertEqual(metrics["spindle_torque"]["measured_value"], -58.78514)
+            for widget in client.get("/api/v1/dashboard").json()["widgets"]:
+                name = widget["metric"]
+                if name.startswith("cnc."):
+                    points = client.get("/api/v1/metrics", params={"name": name}).json()
+                    self.assertIn(
+                        result["sample"][name.removeprefix("cnc.")],
+                        [point["value"] for point in points],
+                    )
 
     def test_replay_controls_change_the_sample_used_by_diagnostics(self):
         config = isolated_config(self.directory)

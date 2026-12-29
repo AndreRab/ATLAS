@@ -7,6 +7,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from atlas.interfaces.http import create_app
+from examples.air_compression.plugin import MetroPT3Plugin
+from examples.cnc_milling.plugin import CNCMillingPlugin
 from examples.lpbf.plugin import LPBFPlugin
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,7 +20,12 @@ def application():
     if not configured:
         raise ValueError("Set ATLAS_CONFIG to the path of a deployment YAML file.")
     origin = os.getenv("FRONTEND_URL", "http://localhost:5173")
-    return create_app(ROOT / configured, {"lpbf": LPBFPlugin()}, origins=(origin,))
+    plugins = {
+        "lpbf": LPBFPlugin(),
+        "cnc_milling": CNCMillingPlugin(),
+        "metropt3": MetroPT3Plugin(),
+    }
+    return create_app(ROOT / configured, plugins, origins=(origin,))
 
 
 def main():

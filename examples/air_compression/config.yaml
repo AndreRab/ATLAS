@@ -1,0 +1,55 @@
+schema_version: 1
+plugins: [metropt3]
+llm:
+  type: openai_compatible
+  settings:
+    model: ${ATLAS_LLM_MODEL}
+    endpoint: ${ATLAS_LLM_BASE_URL}
+    key_env: ${ATLAS_LLM_KEY_ENV}
+data_providers:
+  replay:
+    type: metropt3_csv
+    settings:
+      dataset: fixtures/MetroPT3.csv
+      # One-based CSV row, excluding the header. Loading starts at step 11.
+      first_sample: 1171056
+      samples: 90
+      max_gap_seconds: 15
+models:
+  anomaly:
+    type: metropt3_anomaly
+    settings:
+      # Flag continuous loading above ten minutes of recorded time.
+      threshold_seconds: 600
+      # Train locally using the Isolation Forest section of data_overview/metropt3.ipynb.
+      isolation_forest_path: ../../var/metropt3_isolation_forest.joblib
+tools:
+  diagnose:
+    type: metropt3_diagnostics
+    dependencies: {data_provider: replay, model: anomaly}
+  history:
+    type: metropt3_history
+    dependencies: {data_provider: replay}
+bundles:
+  diagnostics:
+    description: Compare the loading duration rule and Isolation Forest with recent compressor measurements.
+    tools: [diagnose, history]
+agents:
+  process_monitor:
+    type: workflow
+    settings:
+      prompts:
+        routing: prompts/routing.txt
+        synthesis: prompts/synthesis.txt
+      bundles: [diagnostics]
+active_agent: process_monitor
+database: ../../var/metropt3.sqlite3
+dashboard:
+  title: MetroPT-3 air compressor
+  widgets:
+    - {id: anomaly, type: bar_chart, metric: metropt3.anomaly, title: Prolonged loading (1 = active)}
+    - {id: forest, type: line_chart, metric: metropt3.isolation_score, title: Isolation Forest score (negative = anomaly)}
+    - {id: load, type: line_chart, metric: metropt3.loaded_seconds, title: Time under load, unit: s}
+    - {id: pressure, type: line_chart, metric: metropt3.TP3, title: Panel pressure, unit: bar}
+    - {id: current, type: line_chart, metric: metropt3.Motor_current, title: Motor current, unit: A}
+    - {id: duration, type: bar_chart, metric: tool.duration_ms, title: Tool latency, unit: ms}
