@@ -40,6 +40,12 @@ advance through the NIST sample files, open **Dashboard → Simulation** and
 start a replay. See [replay and data sources](docs/how-atlas-works.md#work-with-replay-data)
 for the controls and dataset settings.
 
+To run a different deployment, set `ATLAS_CONFIG` when starting `make dev`:
+
+- **MetroPT-3 air compressor** — run `git lfs pull` to fetch the CSV, then run
+  `ATLAS_CONFIG=examples/air_compression/config.yaml make dev`.
+- **CNC milling** — run `ATLAS_CONFIG=examples/cnc_milling/config.yaml make dev`.
+
 ## Code map
 
 | Where | What to look for |

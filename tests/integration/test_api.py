@@ -1,7 +1,6 @@
 import json
 import os
 import unittest
-from importlib import import_module
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -14,6 +13,7 @@ from pydantic import BaseModel
 
 from atlas.core.contracts import AgentResponse
 from atlas.interfaces.http import create_app
+from examples.air_compression.model import isolation_forest as forest
 from examples.serve import application
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -205,13 +205,12 @@ class APIIntegration(unittest.TestCase):
     def test_metropt3_loading_alert_follows_replay_position(self):
         import pandas as pd
 
-        forest = import_module("examples.air-compresion.model.isolation_forest")
         training = pd.DataFrame(
             {key: range(50) for key in forest.FEATURES}
         )
         artifact = self.directory / "forest.joblib"
         forest.save_model(forest.train_model(training), artifact)
-        config = isolated_config(self.directory, profile="air-compresion")
+        config = isolated_config(self.directory, profile="air_compression")
         deployment = yaml.safe_load(config.read_text())
         deployment["models"]["anomaly"]["settings"]["isolation_forest_path"] = artifact.name
         config.write_text(yaml.safe_dump(deployment))
@@ -253,7 +252,7 @@ class APIIntegration(unittest.TestCase):
                     self.assertCountEqual([p["value"] for p in points], [1, 0, 0])
 
     def test_cnc_replay_diagnostics_history_and_metrics(self):
-        config = isolated_config(self.directory, profile="cnc-milling")
+        config = isolated_config(self.directory, profile="cnc_milling")
         route = "/api/v1/simulation/replay"
         with self.client(config) as client:
             for position, expected in [(1, "normal"), (2897, "anomaly")]:

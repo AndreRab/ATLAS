@@ -1,10 +1,10 @@
 import unittest
 from datetime import datetime, timedelta
-from importlib import import_module
 
 import pandas as pd
 
-features = import_module("examples.air-compresion.data_provider.feature_engineering")
+from examples.air_compression.data_provider import feature_engineering as features
+from examples.air_compression.data_provider import metropt3_csv as reader
 
 
 class MetroPT3FeaturesTests(unittest.TestCase):
@@ -31,7 +31,6 @@ class MetroPT3FeaturesTests(unittest.TestCase):
         self.assertIsNone(sample["duty_cycle_10min"])
 
     def test_replay_slice_uses_prior_rows_and_matches_dataframe(self):
-        reader = import_module("examples.air-compresion.data_provider.metropt3_csv")
         data = pd.DataFrame(
             0, index=range(0, 620, 10), columns=[*reader.SIGNALS, *reader.DIGITAL]
         )
