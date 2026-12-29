@@ -63,10 +63,14 @@ workflow sends chat context and tool results to the configured LLM endpoint.
 
 ```bash
 uv run --no-sync python -m unittest discover -s tests/unit
+uv run --no-sync python -m unittest discover -s tests/examples
 uv run --no-sync python -m unittest discover -s tests/integration
 npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
 
-Run `uv sync --locked` for the core and its development tools. Install the
-`runtime` package extra to use the workflow and HTTP application.
+Run `uv sync --locked` for the core and its development tools, or add
+`--no-dev` to install only the core. The `runtime` extra adds the workflow
+and HTTP application. The `examples` extra adds pandas, joblib, and
+scikit-learn for the notebooks and MetroPT-3 Isolation Forest.
+`make setup` installs both extras and the dependencies for the full test suite.

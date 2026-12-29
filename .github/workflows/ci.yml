@@ -28,6 +28,7 @@ jobs:
         with:
           node-version: "24"
       - run: make setup
+      - run: uv run --no-sync python -m unittest discover -s tests/examples
       - run: uv run --no-sync python -m unittest discover -s tests/integration
       - run: npm --prefix frontend run build
       - run: npm --prefix frontend run lint

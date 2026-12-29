@@ -46,13 +46,15 @@ name = "atlas"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "joblib" },
-    { name = "pandas" },
     { name = "pydantic" },
-    { name = "scikit-learn" },
 ]
 
 [package.optional-dependencies]
+examples = [
+    { name = "joblib" },
+    { name = "pandas" },
+    { name = "scikit-learn" },
+]
 runtime = [
     { name = "fastapi" },
     { name = "langgraph" },
@@ -75,16 +77,16 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", marker = "extra == 'runtime'", specifier = ">=0.142.2" },
-    { name = "joblib", specifier = ">=1.5,<2" },
+    { name = "joblib", marker = "extra == 'examples'", specifier = ">=1.5,<2" },
     { name = "langgraph", marker = "extra == 'runtime'", specifier = ">=1.2.12" },
     { name = "openai", marker = "extra == 'runtime'", specifier = ">=3.19.2" },
-    { name = "pandas", specifier = ">=3.1.2" },
+    { name = "pandas", marker = "extra == 'examples'", specifier = ">=3.1.2" },
     { name = "pydantic", specifier = ">=2,<3" },
     { name = "pyyaml", marker = "extra == 'runtime'", specifier = ">=6,<7" },
-    { name = "scikit-learn", specifier = ">=1.10.0" },
+    { name = "scikit-learn", marker = "extra == 'examples'", specifier = ">=1.10.0" },
     { name = "uvicorn", marker = "extra == 'runtime'", specifier = ">=0.34.0" },
 ]
-provides-extras = ["runtime"]
+provides-extras = ["runtime", "examples"]
 
 [package.metadata.requires-dev]
 demo = [{ name = "python-dotenv", specifier = ">=1,<2" }]

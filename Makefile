@@ -3,7 +3,7 @@
 .PHONY: setup dev
 
 setup:
-	uv sync --locked --extra runtime --group demo --group test
+	uv sync --locked --extra runtime --extra examples --group demo --group test
 	npm --prefix frontend ci
 
 dev:
